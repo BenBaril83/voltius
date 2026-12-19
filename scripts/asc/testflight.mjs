@@ -10,6 +10,8 @@ import { latestBuild, validBuild } from "./release.mjs";
 
 export const GROUP = "Public beta";
 export const INTERNAL_GROUP = "Team";
+/** Held by every group, new or existing: the iPad build stays off Apple silicon Macs, which have the macOS app. */
+const EVERY_GROUP = { iosBuildsAvailableForAppleSiliconMac: false };
 const LOCALE = "en-US";
 const WHAT_TO_TEST_LIMIT = 4000;
 const listing = JSON.parse(readFileSync(new URL("./listing.json", import.meta.url), "utf8"));
@@ -49,11 +51,17 @@ async function setUpTestInformation(api, appId) {
 
 async function group(api, appId, name, attributes) {
   const found = (await api.get(`/v1/betaGroups?filter[app]=${appId}&filter[name]=${encodeURIComponent(name)}`)).data[0];
-  if (found) return found;
+  if (found) {
+    const stale = Object.fromEntries(Object.entries(EVERY_GROUP).filter(([key, value]) => found.attributes?.[key] !== value));
+    if (Object.keys(stale).length === 0) return found;
+    return (await api.asc("PATCH", `/v1/betaGroups/${found.id}`, {
+      data: { type: "betaGroups", id: found.id, attributes: stale },
+    })).data;
+  }
   return (await api.asc("POST", "/v1/betaGroups", {
     data: {
       type: "betaGroups",
-      attributes: { name, feedbackEnabled: true, ...attributes },
+      attributes: { name, feedbackEnabled: true, ...EVERY_GROUP, ...attributes },
       relationships: { app: { data: { type: "apps", id: appId } } },
     },
   })).data;
