@@ -298,6 +298,12 @@ pub fn run() {
                     state.bridge.invalidate_all("the app window reloaded").await;
                 });
             }
+            #[cfg(target_os = "ios")]
+            if webview.label() == "main"
+                && payload.event() == tauri::webview::PageLoadEvent::Finished
+            {
+                crate::ios_native::reflect_hardware_keyboard(webview.app_handle());
+            }
         })
         .setup(|app| {
             host_links::capture_launch_args();
@@ -317,6 +323,7 @@ pub fn run() {
             #[cfg(target_os = "ios")]
             {
                 crate::ios_native::hide_keyboard_accessory_bar();
+                crate::ios_native::watch_hardware_keyboard(app.handle().clone());
                 crate::policy::managed_ios::watch(app.handle().clone());
             }
 
