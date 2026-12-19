@@ -70,6 +70,25 @@ describe("MobileTerminalGestures long-press contextmenu", () => {
   });
 });
 
+describe("MobileTerminalGestures with a trackpad or mouse", () => {
+  test("a click-drag reaches xterm's own selection and leaves the overlay unarmed", () => {
+    const { terminal, overlay } = mount();
+    const seen = vi.fn();
+    for (const type of ["pointerdown", "mousedown", "pointermove", "mousemove", "pointerup", "mouseup"]) {
+      terminal.addEventListener(type, seen);
+    }
+    const at = (x: number) => ({ pointerType: "mouse", button: 0, clientX: x, clientY: 10 });
+    expect(fireEvent.pointerDown(terminal, at(10))).toBe(true);
+    expect(fireEvent.mouseDown(terminal, at(10))).toBe(true);
+    expect(fireEvent.pointerMove(terminal, at(80))).toBe(true);
+    expect(fireEvent.mouseMove(terminal, at(80))).toBe(true);
+    expect(fireEvent.pointerUp(terminal, at(80))).toBe(true);
+    expect(fireEvent.mouseUp(terminal, at(80))).toBe(true);
+    expect(seen).toHaveBeenCalledTimes(6);
+    expect(overlay.style.pointerEvents).not.toBe("auto");
+  });
+});
+
 describe("MobileTerminalGestures long-press on text with the keyboard up", () => {
   function pressText() {
     let onSelecting: ((on: boolean) => void) | undefined;

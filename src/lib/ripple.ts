@@ -19,8 +19,10 @@ import { DURATION, EASING, prefersReducedMotion } from "@/lib/motion";
 
 /** What gets feedback: anything tappable. */
 export const RIPPLE_TARGETS = 'button, [role="button"], [role="menuitem"], [role="tab"], [role="option"], a[href], summary, [data-ripple]';
-/** Never: text entry (caret / selection gestures), the terminal surface, opted-out subtrees. */
-const SKIP = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), .xterm, [data-no-ripple]';
+/** Text entry: a press there moves the caret or selects, and a secondary click is the field's own menu. */
+export const TEXT_ENTRY = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+/** Never: text entry, the terminal surface, opted-out subtrees. */
+const SKIP = `${TEXT_ENTRY}, .xterm, [data-no-ripple]`;
 /** Android touch slop: further than this from the touch-down is a scroll / drag, not a tap. */
 export const TOUCH_SLOP_PX = 8;
 

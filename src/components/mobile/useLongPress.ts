@@ -1,6 +1,6 @@
-import { useEffect, useRef, type MouseEvent, type TouchEvent } from "react";
+import { useEffect, useRef, type MouseEvent, type PointerEvent, type TouchEvent } from "react";
 import { haptic } from "@/lib/haptics";
-import { TOUCH_SLOP_PX } from "@/lib/ripple";
+import { TEXT_ENTRY, TOUCH_SLOP_PX } from "@/lib/ripple";
 
 /**
  * Fallback delay. The Android WebView fires `contextmenu` on its own long-press
@@ -13,7 +13,8 @@ export const LONG_PRESS_FALLBACK_MS = 650;
 /**
  * Tap + long-press handlers for a touch row (host, folder and SFTP rows). Spread the
  * result on the row's button: a long-press runs `onLong` and swallows the click that
- * may follow the release; a plain tap runs `onTap`.
+ * may follow the release; a plain tap runs `onTap`. A secondary click (trackpad or
+ * mouse) sends the same contextmenu, so it opens the row's actions too.
  */
 export function useLongPress(onLong: () => void, onTap?: () => void) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -36,7 +37,15 @@ export function useLongPress(onLong: () => void, onTap?: () => void) {
       if (fired.current) { fired.current = false; e.preventDefault(); return; }
       onTap?.();
     },
-    onContextMenu: (e: MouseEvent) => { e.preventDefault(); fire(true); },
+    onContextMenu: (e: MouseEvent) => {
+      // A text field in the row keeps its own menu (paste, select all).
+      if ((e.target as Element).closest(TEXT_ENTRY)) return;
+      e.preventDefault();
+      fire(true);
+    },
+    // A mouse sends no touchstart to re-arm the click: without this, the next left click
+    // after a secondary click would be eaten as the release of a long-press.
+    onPointerDown: (e: PointerEvent) => { if (e.pointerType === "mouse") fired.current = false; },
     onTouchStart: (e: TouchEvent) => {
       fired.current = false;
       clear();

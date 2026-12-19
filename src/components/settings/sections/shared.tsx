@@ -345,7 +345,7 @@ function MobileSettingRow({ title, desc, dirty, onReset, dimmed, truncateDesc, s
   const [sheet, setSheet] = useState(false);
   const canReset = !!(dirty && onReset) && managed.resettable;
   const hasActions = canReset || (!!syncKey && !managed.locked);
-  const { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel, onContextMenu, onClick } = useLongPress(() => setSheet(true));
+  const longPress = useLongPress(() => setSheet(true));
   const ref = useRef<HTMLDivElement>(null);
   // Rows whose tap does something get the B5 ripple; a row holding only a text field doesn't.
   useLayoutEffect(() => {
@@ -357,7 +357,7 @@ function MobileSettingRow({ title, desc, dirty, onReset, dimmed, truncateDesc, s
   const style = dimmed ? { opacity: 0.45 } : undefined;
   const name = typeof title === "string" ? title : undefined;
   const rowContext = useMemo(() => ({ label: name }), [name]);
-  const press = hasActions ? { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel, onContextMenu, onClick } : {};
+  const press = hasActions ? longPress : {};
 
   return (
     <>
