@@ -26,6 +26,10 @@
       "newSessionAriaLabel": "Neue Sitzung",
       "panelsAriaLabel": "Panels"
     },
+    "sideBySide": {
+      "show": "Nebeneinander anzeigen",
+      "close": "Nebeneinander-Ansicht schließen"
+    },
     "keysDrawer": {
       "editKeys": "Tasten bearbeiten",
       "toggleAriaLabel": "Weitere Tasten",

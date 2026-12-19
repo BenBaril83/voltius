@@ -26,6 +26,10 @@
       "newSessionAriaLabel": "新しいセッション",
       "panelsAriaLabel": "パネル"
     },
+    "sideBySide": {
+      "show": "左右に並べて表示",
+      "close": "左右分割を閉じる"
+    },
     "keysDrawer": {
       "editKeys": "キーを編集",
       "toggleAriaLabel": "その他のキー",

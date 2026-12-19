@@ -26,6 +26,10 @@
       "newSessionAriaLabel": "Nová relace",
       "panelsAriaLabel": "Panely"
     },
+    "sideBySide": {
+      "show": "Zobrazit vedle sebe",
+      "close": "Zavřít zobrazení vedle sebe"
+    },
     "keysDrawer": {
       "editKeys": "Upravit klávesy",
       "toggleAriaLabel": "Další klávesy",

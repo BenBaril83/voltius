@@ -11,6 +11,7 @@ vi.mock("@iconify/react", () => ({ Icon: () => null }));
 import MobileNavigation from "./MobileNavigation";
 import { WIDE_LAYOUT_QUERY, useWideLayout } from "./useWideLayout";
 import type { SlidePhase } from "@/hooks/pageTransition";
+import { stubMatchMedia } from "@/test/matchMedia";
 
 afterEach(() => {
   cleanup();
@@ -47,18 +48,12 @@ test("hidden_renders_nothing", () => {
 
 test("wide_layout_follows_the_media_query", () => {
   let matches = false;
-  const listeners = new Set<() => void>();
-  const matchMedia = vi.fn((query: string) => ({
-    get matches() { return query === WIDE_LAYOUT_QUERY && matches; },
-    addEventListener: (_: string, cb: () => void) => listeners.add(cb),
-    removeEventListener: (_: string, cb: () => void) => listeners.delete(cb),
-  }));
-  vi.stubGlobal("matchMedia", matchMedia);
+  const media = stubMatchMedia((query) => query === WIDE_LAYOUT_QUERY && matches);
   const { result } = renderHook(() => useWideLayout());
   expect(result.current).toBe(false);
   act(() => {
     matches = true; // iPad rotated, or Split View widened
-    listeners.forEach((cb) => cb());
+    media.change();
   });
   expect(result.current).toBe(true);
 });

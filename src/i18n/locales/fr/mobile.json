@@ -26,6 +26,10 @@
       "newSessionAriaLabel": "Nouvelle session",
       "panelsAriaLabel": "Panneaux"
     },
+    "sideBySide": {
+      "show": "Afficher côte à côte",
+      "close": "Fermer l'affichage côte à côte"
+    },
     "keysDrawer": {
       "editKeys": "Modifier les touches",
       "toggleAriaLabel": "Plus de touches",

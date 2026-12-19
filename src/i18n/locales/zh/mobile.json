@@ -26,6 +26,10 @@
       "newSessionAriaLabel": "新建会话",
       "panelsAriaLabel": "面板"
     },
+    "sideBySide": {
+      "show": "并排显示",
+      "close": "关闭并排显示"
+    },
     "keysDrawer": {
       "editKeys": "编辑按键",
       "toggleAriaLabel": "更多按键",

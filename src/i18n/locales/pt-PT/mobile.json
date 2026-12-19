@@ -26,6 +26,10 @@
       "newSessionAriaLabel": "Nova sessão",
       "panelsAriaLabel": "Painéis"
     },
+    "sideBySide": {
+      "show": "Mostrar lado a lado",
+      "close": "Fechar vista lado a lado"
+    },
     "keysDrawer": {
       "editKeys": "Editar teclas",
       "toggleAriaLabel": "Mais teclas",

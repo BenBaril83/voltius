@@ -26,6 +26,10 @@
       "newSessionAriaLabel": "Новая сессия",
       "panelsAriaLabel": "Панели"
     },
+    "sideBySide": {
+      "show": "Показать рядом",
+      "close": "Закрыть просмотр рядом"
+    },
     "keysDrawer": {
       "editKeys": "Изменить клавиши",
       "toggleAriaLabel": "Больше клавиш",

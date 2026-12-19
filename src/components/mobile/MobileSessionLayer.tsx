@@ -4,10 +4,16 @@ import { animate, SESSION_MOTION } from "@/lib/motion";
 import MobileSessionView from "./MobileSessionView";
 import { switchDirection } from "./sessionSwipeCore";
 import { useMobileSessions } from "./useMobileSessions";
+import { useSideBySide } from "./useSideBySide";
+
+// Each half stops half the divider short of the middle.
+const HALF = "calc(50% + 0.5px)";
 
 /** Always mounted in MobileShell; `visible` only toggles visibility so xterm state survives. */
 export default function MobileSessionLayer({ visible }: { visible: boolean }) {
   const activeSessionId = useSessionStore((s) => s.activeSessionId);
+  const setActive = useSessionStore((s) => s.setActive);
+  const pair = useSideBySide();
   const sessions = useMobileSessions();
   const wrappers = useRef(new Map<string, HTMLDivElement>());
   const prevActive = useRef(activeSessionId);
@@ -18,7 +24,8 @@ export default function MobileSessionLayer({ visible }: { visible: boolean }) {
   useLayoutEffect(() => {
     const from = prevActive.current;
     prevActive.current = activeSessionId;
-    if (!visible || from === activeSessionId) return;
+    // Focus moving between two panes side by side: both stay where they are.
+    if (!visible || from === activeSessionId || (from && pair?.includes(from))) return;
     const dir = switchDirection(sessions.map((s) => s.id), from, activeSessionId);
     const inEl = activeSessionId ? wrappers.current.get(activeSessionId) : undefined;
     const outEl = from ? wrappers.current.get(from) : undefined;
@@ -52,21 +59,36 @@ export default function MobileSessionLayer({ visible }: { visible: boolean }) {
       className={`absolute inset-0 ${visible ? "" : "invisible pointer-events-none"}`}
       style={{ overflow: "clip", overscrollBehavior: "contain" }}
     >
-      {sessions.map((session) => (
-        <div
-          key={session.id}
-          data-mobile-session={session.id}
-          data-active={session.id === activeSessionId ? "" : undefined}
-          ref={(el) => { if (el) wrappers.current.set(session.id, el); else wrappers.current.delete(session.id); }}
-          className={`absolute inset-0 ${session.id === activeSessionId ? "z-10" : "z-0 invisible pointer-events-none"}`}
-        >
-          <MobileSessionView
-            session={session}
-            active={visible && session.id === activeSessionId && session.status === "connected"}
-            visible={visible && session.id === activeSessionId}
-          />
-        </div>
-      ))}
+      {sessions.map((session) => {
+        const focused = session.id === activeSessionId;
+        const side = pair?.indexOf(session.id) ?? -1;
+        const shown = pair ? side >= 0 : focused;
+        return (
+          <div
+            key={session.id}
+            data-mobile-session={session.id}
+            data-active={focused ? "" : undefined}
+            data-mobile-split-pane={side >= 0 ? (side === 0 ? "left" : "right") : undefined}
+            ref={(el) => { if (el) wrappers.current.set(session.id, el); else wrappers.current.delete(session.id); }}
+            className={`absolute inset-0 ${shown ? "z-10" : "z-0 invisible pointer-events-none"}`}
+            style={side < 0 ? undefined : side === 0 ? { right: HALF } : { left: HALF }}
+            // Tapping the other pane focuses it before its terminal sees the touch.
+            onPointerDownCapture={side >= 0 && !focused ? () => setActive(session.id) : undefined}
+          >
+            <MobileSessionView
+              session={session}
+              active={visible && focused && session.status === "connected"}
+              visible={visible && shown}
+            />
+            {pair && focused && (
+              <div className="absolute inset-x-0 top-0 h-0.5 z-20 pointer-events-none" style={{ background: "var(--t-accent)" }} />
+            )}
+          </div>
+        );
+      })}
+      {pair && (
+        <div data-mobile-split-divider className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 z-10" style={{ background: "var(--t-border)" }} />
+      )}
     </div>
   );
 }
