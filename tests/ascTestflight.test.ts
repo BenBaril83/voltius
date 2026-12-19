@@ -12,7 +12,7 @@ const CHANGELOG = `## [0.88.2] - 2026-11-29
 const CONTACT = { contactFirstName: "A", contactLastName: "B", contactPhone: "+33 1", contactEmail: "a@b.c" };
 
 function fakeAsc({
-  group = null as null | { id: string; attributes: { publicLinkEnabled: boolean; publicLink: string | null } },
+  group = null as null | { id: string; attributes: { publicLinkEnabled: boolean; publicLink: string | null; iosBuildsAvailableForAppleSiliconMac?: boolean } },
   betaContact = {} as Record<string, string>,
   submitted = false as boolean,
   linkRefused = false,
@@ -26,7 +26,9 @@ function fakeAsc({
       if (path.includes("/appStoreVersions?")) return { data: [{ id: "v1" }] };
       if (path.endsWith("/appStoreReviewDetail")) return { data: { attributes: { ...CONTACT, notes: "notes" } } };
       if (path.startsWith("/v1/betaGroups?")) {
-        if (path.includes(`filter[name]=${encodeURIComponent(INTERNAL_GROUP)}`)) return { data: group ? [{ id: "g-team" }] : [] };
+        if (path.includes(`filter[name]=${encodeURIComponent(INTERNAL_GROUP)}`)) {
+          return { data: group ? [{ id: "g-team", attributes: { iosBuildsAvailableForAppleSiliconMac: group.attributes.iosBuildsAvailableForAppleSiliconMac } }] : [] };
+        }
         return { data: group ? [group] : [] };
       }
       if (path.endsWith("/buildBetaDetail")) return { data: { attributes: { externalBuildState: submitted ? "WAITING_FOR_BETA_REVIEW" : "READY_FOR_BETA_SUBMISSION" } } };
@@ -39,6 +41,8 @@ function fakeAsc({
         const internal = body.data.attributes.isInternalGroup;
         return { data: { id: internal ? "g-team" : "g-new", attributes: { publicLinkEnabled: false, publicLink: null } } };
       }
+      if (method === "PATCH" && group && path === `/v1/betaGroups/${group.id}`) return { data: { ...group, attributes: { ...group.attributes, ...body.data.attributes } } };
+      if (method === "PATCH" && path === "/v1/betaGroups/g-team") return { data: { id: "g-team", attributes: body.data.attributes } };
       if (path === "/v1/betaGroups/g-new" && method === "PATCH") {
         if (linkRefused) throw Object.assign(new Error("no approved build"), { status: 409 });
         return { data: { id: "g-new", attributes: { publicLinkEnabled: true, publicLink: "https://testflight.apple.com/join/abc" } } };
@@ -69,14 +73,16 @@ describe("testflight", () => {
     ]);
     expect(writes[0].body.data.attributes).toMatchObject({ locale: "en-US", feedbackEmail: "contact@voltius.app", privacyPolicyUrl: "https://voltius.app/privacy" });
     expect(writes[1].body.data.attributes).toEqual({ ...CONTACT, notes: "notes", demoAccountRequired: false });
-    expect(writes[2].body.data.attributes).toEqual({ name: INTERNAL_GROUP, feedbackEnabled: true, isInternalGroup: true, hasAccessToAllBuilds: true });
-    expect(writes[3].body.data.attributes.name).toBe(GROUP);
+    expect(writes[2].body.data.attributes).toEqual({
+      name: INTERNAL_GROUP, feedbackEnabled: true, iosBuildsAvailableForAppleSiliconMac: false, isInternalGroup: true, hasAccessToAllBuilds: true,
+    });
+    expect(writes[3].body.data.attributes).toMatchObject({ name: GROUP, iosBuildsAvailableForAppleSiliconMac: false });
     expect(writes[4].body).toEqual({ data: [{ type: "builds", id: "b1" }] });
     expect(writes[5].body.data.attributes).toEqual({ whatsNew: "• LXC tabs survive closing the PVE tab" });
   });
 
   it("keeps existing groups and contact, and leaves a build already in review alone", async () => {
-    const group = { id: "g1", attributes: { publicLinkEnabled: true, publicLink: "https://testflight.apple.com/join/xyz" } };
+    const group = { id: "g1", attributes: { publicLinkEnabled: true, publicLink: "https://testflight.apple.com/join/xyz", iosBuildsAvailableForAppleSiliconMac: false } };
     const { api, writes } = fakeAsc({ group, betaContact: CONTACT, submitted: true });
     expect(await run(api)).toBe("https://testflight.apple.com/join/xyz");
     expect(calls(writes)).toEqual([
@@ -84,6 +90,21 @@ describe("testflight", () => {
       "POST /v1/betaGroups/g1/relationships/builds",
       "PATCH /v1/betaBuildLocalizations/bl",
     ]);
+  });
+
+  it("takes existing groups off Apple silicon Macs once", async () => {
+    const group = { id: "g1", attributes: { publicLinkEnabled: true, publicLink: "https://testflight.apple.com/join/xyz" } };
+    const { api, writes } = fakeAsc({ group, betaContact: CONTACT, submitted: true });
+    expect(await run(api)).toBe("https://testflight.apple.com/join/xyz");
+    expect(calls(writes)).toEqual([
+      "POST /v1/betaAppLocalizations",
+      "PATCH /v1/betaGroups/g-team",
+      "PATCH /v1/betaGroups/g1",
+      "POST /v1/betaGroups/g1/relationships/builds",
+      "PATCH /v1/betaBuildLocalizations/bl",
+    ]);
+    expect(writes[1].body.data.attributes).toEqual({ iosBuildsAvailableForAppleSiliconMac: false });
+    expect(writes[2].body.data.attributes).toEqual({ iosBuildsAvailableForAppleSiliconMac: false });
   });
 
   it("returns no link while Apple refuses one before the first approval", async () => {
