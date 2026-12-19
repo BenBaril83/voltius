@@ -912,10 +912,22 @@ html[data-android] :is(input, textarea, [contenteditable]:not([contenteditable="
 }
 
 /* Hover-revealed controls (`opacity-0 group-hover:opacity-…`) are invisible on touch,
-   where there's no hover: show them. */
+   where there's no hover: show them. Not only on Android: an iPhone or an iPad without a
+   trackpad has no hover either (a desktop mouse has, so it never matches there). */
 @media (hover: none) {
-  html[data-android] .opacity-0[class*="group-hover"][class*=":opacity-"] {
+  .opacity-0[class*="group-hover"][class*=":opacity-"] {
     opacity: 1;
+  }
+}
+
+/* Hover state layer for a trackpad or mouse on the mobile shell (iPad, tablets): 8 % of
+   currentColor, under the 10 % pressed layer of `.vt-ripple`. A background-image, so the
+   control's own fill stays under it. The controls are the ones lib/ripple.ts gives press
+   feedback to; a navigation item shows it on its pill (`data-ripple-target`) instead. */
+@media (hover: hover) and (pointer: fine) {
+  :is([data-mobile-shell], [data-mobile-sheet]) :is(button, [role="button"], [role="menuitem"], [role="tab"], [role="option"], a[href], summary, [data-ripple]):not(:disabled, [aria-disabled="true"], [data-mobile-tab]):hover,
+  [data-mobile-tab]:hover [data-ripple-target] {
+    background-image: linear-gradient(color-mix(in srgb, currentColor 8%, transparent) 0 0);
   }
 }
 
