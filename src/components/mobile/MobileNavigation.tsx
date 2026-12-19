@@ -34,7 +34,7 @@ export const NAV_RAIL_WIDTH = 80;
  * MobileShell's useSlideAway, which also lays the content out around it: while hidden
  * (pushed page, immersive terminal) or sliding, nothing is rendered or it floats.
  */
-export default function BottomTabBar({ slide: { phase, ref }, rail = false }: {
+export default function MobileNavigation({ slide: { phase, ref }, rail = false }: {
   slide: { phase: SlidePhase; ref: RefObject<HTMLElement | null> };
   rail?: boolean;
 }) {

@@ -858,12 +858,12 @@ fieldset:disabled :is(input, textarea, button) { cursor: default; }
 }
 
 /* ── Mobile shell on a wide window (iPad, tablets, landscape phones) ───────────────
-   MobileShell sets `data-wide` (useWideLayout). Lists and forms marked
+   MobileShell sets `data-mobile-wide` (useWideLayout). Lists and forms marked
    `data-mobile-readable` keep a readable column, centred, instead of stretching rows and
    fields across the screen; their background and scrollbar still span the full width.
    The 16px floor matches the px-4 most of them already have. Unlayered so it wins over
    Tailwind's padding utilities. */
-[data-mobile-shell][data-wide] [data-mobile-readable] {
+[data-mobile-shell][data-mobile-wide] [data-mobile-readable] {
   padding-inline: max(16px, calc((100% - 720px) / 2));
 }
 

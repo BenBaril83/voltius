@@ -8,7 +8,7 @@ vi.mock("react-i18next", () => ({
 }));
 vi.mock("@iconify/react", () => ({ Icon: () => null }));
 
-import BottomTabBar from "./BottomTabBar";
+import MobileNavigation from "./MobileNavigation";
 import { WIDE_LAYOUT_QUERY, useWideLayout } from "./useWideLayout";
 import type { SlidePhase } from "@/hooks/pageTransition";
 
@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 const renderNav = (phase: SlidePhase, rail: boolean) =>
-  render(<BottomTabBar slide={{ phase, ref: createRef<HTMLElement>() }} rail={rail} />);
+  render(<MobileNavigation slide={{ phase, ref: createRef<HTMLElement>() }} rail={rail} />);
 
 test("phone_bar_docks_at_the_bottom", () => {
   renderNav("shown", false);

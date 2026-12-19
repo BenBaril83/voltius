@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { PreviewContentScope } from "@/hooks/previewScope";
-import BottomTabBar, { NAV_RAIL_WIDTH } from "./BottomTabBar";
+import MobileNavigation, { NAV_RAIL_WIDTH } from "./MobileNavigation";
 import VaultSwitcherSheet from "./sheets/VaultSwitcherSheet";
 import SyncSheet from "./sheets/SyncSheet";
 import MobileViewAsSheets from "./viewAs/MobileViewAsSheets";
@@ -192,7 +192,7 @@ export default function MobileShell() {
     <div
       className="relative h-full w-full flex flex-col overflow-hidden bg-(--t-bg-base)"
       data-mobile-shell
-      data-wide={wide || undefined}
+      data-mobile-wide={wide || undefined}
       style={{
         paddingTop: "var(--vt-safe-top)", paddingRight: "var(--vt-safe-right)",
         paddingLeft: railInset ? `calc(var(--vt-safe-left) + ${NAV_RAIL_WIDTH}px)` : "var(--vt-safe-left)",
@@ -266,7 +266,7 @@ export default function MobileShell() {
       {/* Hide the tab bar while a full-screen page is pushed — it would otherwise sit
           visible-but-covered under the overlay, and tapping a tab silently clears the stack.
           It slides away / back rather than vanishing (useSlideAway). */}
-      <BottomTabBar slide={navSlide} rail={wide} />
+      <MobileNavigation slide={navSlide} rail={wide} />
       {sheet?.kind === "vault-switcher" && <VaultSwitcherSheet />}
       {sheet?.kind === "sync" && <SyncSheet />}
       <MobileViewAsSheets />
