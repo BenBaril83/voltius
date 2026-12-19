@@ -26,6 +26,10 @@
       "newSessionAriaLabel": "新增工作階段",
       "panelsAriaLabel": "面板"
     },
+    "sideBySide": {
+      "show": "並排顯示",
+      "close": "關閉並排顯示"
+    },
     "keysDrawer": {
       "editKeys": "編輯按鍵",
       "toggleAriaLabel": "更多按鍵",

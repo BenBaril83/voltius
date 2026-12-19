@@ -26,6 +26,10 @@
       "newSessionAriaLabel": "Yeni oturum",
       "panelsAriaLabel": "Paneller"
     },
+    "sideBySide": {
+      "show": "Yan yana göster",
+      "close": "Yan yana görünümü kapat"
+    },
     "keysDrawer": {
       "editKeys": "Tuşları düzenle",
       "toggleAriaLabel": "Daha fazla tuş",

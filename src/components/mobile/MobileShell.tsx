@@ -67,6 +67,7 @@ import { useLauncherShortcuts } from "./useLauncherShortcuts";
 import { useSingleVaultSelection } from "./useSingleVaultSelection";
 import { useHardwareKeyboard, useIsAndroid } from "@/utils/platform";
 import { useWideLayout } from "./useWideLayout";
+import { useSideBySide } from "./useSideBySide";
 
 export default function MobileShell() {
   const { t } = useTranslation();
@@ -147,13 +148,17 @@ export default function MobileShell() {
   // React render refits xterm after the frame started, which blanks the WebGL canvas for a frame.
   const { usableHeight, keyboardVisible } = useVisualViewport();
   const shellHeight = immersive && !isAndroid && usableHeight > 0 ? usableHeight : undefined;
+  // Side by side, both panes refit, and again whenever the pair is split or joined.
+  const sideBySide = useSideBySide();
+  const shownSessions = sideBySide ?? (activeSessionId ? [activeSessionId] : []);
+  const shownKey = shownSessions.join(",");
   useEffect(() => {
-    if (terminalVisible && activeSessionId) {
-      const id = requestAnimationFrame(() => refitSession(activeSessionId));
+    if (terminalVisible && shownSessions.length > 0) {
+      const id = requestAnimationFrame(() => shownSessions.forEach(refitSession));
       return () => cancelAnimationFrame(id);
     }
     // usableHeight (== visual viewport height) captures every keyboard inset change.
-  }, [usableHeight, terminalVisible, activeSessionId]);
+  }, [usableHeight, terminalVisible, shownKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // One pushed page. Rendered per stack layer: the top one, plus the one under it or the
   // leaving one during a push / pop transition or a predictive-back peek.

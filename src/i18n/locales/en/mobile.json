@@ -26,6 +26,10 @@
       "newSessionAriaLabel": "New session",
       "panelsAriaLabel": "Panels"
     },
+    "sideBySide": {
+      "show": "Show side by side",
+      "close": "Close side by side"
+    },
     "keysDrawer": {
       "editKeys": "Edit keys",
       "toggleAriaLabel": "More keys",

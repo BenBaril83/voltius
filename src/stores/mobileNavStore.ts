@@ -3,6 +3,7 @@ import {
   droppedScreenSessions, handleBack, initialMobileNavState,
   type MobileNavState, type MobileScreen, type MobileSheet, type MobileTab,
 } from "./mobileNavCore";
+import type { SessionPair } from "@/components/mobile/sideBySideCore";
 
 interface MobileNavStore extends MobileNavState {
   /** Last tab that wasn't "terminal"; the immersive exit chevron returns here. Store-only (not in MobileNavState). */
@@ -12,6 +13,9 @@ interface MobileNavStore extends MobileNavState {
   setHostSearch: (q: string) => void;
   previewReturn: { tab: MobileTab; stack: MobileScreen[] } | null;
   setPreviewReturn: (v: { tab: MobileTab; stack: MobileScreen[] } | null) => void;
+  /** Two terminal sessions shown side by side on a large iPad (see shownPair). Store-only. */
+  sideBySide: SessionPair | null;
+  setSideBySide: (pair: SessionPair | null) => void;
   setTab: (tab: MobileTab) => void;
   push: (screen: MobileScreen) => void;
   pop: () => void;
@@ -47,6 +51,8 @@ export const useMobileNavStore = create<MobileNavStore>()((set, get) => {
     setHostSearch: (q) => set({ hostSearch: q }),
     previewReturn: null,
     setPreviewReturn: (v) => set({ previewReturn: v }),
+    sideBySide: null,
+    setSideBySide: (pair) => set({ sideBySide: pair }),
     setTab: (tab) => {
       if (!held([])) set((s) => tabState(s, tab));
     },
