@@ -120,7 +120,7 @@ function MemberPage({ team, teamId, member, onLeave }: { team: MembersModel; tea
   return (
     <div className={PAGE} data-mobile-member={`${teamId}:${member.user_id}`}>
       <MobilePanelHeader title={label} sessionName={secondaryHandle(member) || undefined} />
-      <div data-vt-hit-scope className="flex-1 overflow-y-auto overflow-x-hidden"
+      <div data-vt-hit-scope data-mobile-readable className="flex-1 overflow-y-auto overflow-x-hidden"
         style={{ overscrollBehavior: "contain", paddingBottom: "calc(var(--vt-safe-bottom) + 24px)" }}>
         <div className="px-4 pt-3"><AccessSummaryCard teamId={teamId} member={member} /></div>
         {memberNamingSupported(team.members) && (

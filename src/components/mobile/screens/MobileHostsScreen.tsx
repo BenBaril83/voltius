@@ -167,7 +167,7 @@ export default function MobileHostsScreen() {
     <div ref={rootRef} data-mobile-hosts className="group/appbar relative flex-1 flex flex-col overflow-hidden">
       {openPath.map((f) => <FolderBackTrap key={f.id} onBack={nav.navigateUp} />)}
       <MobileLargeTopBar />
-      <div data-mobile-hosts-scroll className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-none" style={{ overscrollBehavior: "contain" }} onScroll={onScroll}>
+      <div data-mobile-hosts-scroll data-mobile-readable className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-none" style={{ overscrollBehavior: "contain" }} onScroll={onScroll}>
         <MobileLargeTitle ref={titleRef} />
         <MobileFilterBar
           attr="mobile-host-search"

@@ -30,7 +30,7 @@ export default function MobileKnownHostsScreen() {
     <div className="absolute inset-0 z-30 flex flex-col bg-(--t-bg-base)">
       <MobilePanelHeader title={t("mobile.morePages.knownHosts")} />
       <MobileFilterBar value={search} onChange={setSearch} placeholder={t("mobile.knownHostsScreen.filterPlaceholder")} />
-      <div className="flex-1 overflow-y-auto pb-4">
+      <div data-mobile-readable className="flex-1 overflow-y-auto pb-4">
         {filtered.length === 0 ? (
           <p className="text-center text-sm text-(--t-text-dim) px-6 py-16">
             {q ? t("mobile.knownHostsScreen.noSearchMatches") : t("mobile.knownHostsScreen.empty")}

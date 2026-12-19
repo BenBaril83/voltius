@@ -94,6 +94,7 @@ export default function MobileEditScreen({
         onScroll={onScroll}
         // Settings-style rows (SettingRow on Android): a tap on the label forwards to the control.
         onClick={(e) => { if (!e.defaultPrevented) rowTapControl(e.target as Element)?.click(); }}
+        data-mobile-readable
         className="flex-1 overflow-y-auto overscroll-contain relative"
       >
         {children}

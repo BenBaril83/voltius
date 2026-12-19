@@ -46,7 +46,7 @@ export default function MobileMoreScreen() {
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       <MobileHeader />
-      <div className="flex-1 overflow-y-auto py-2">
+      <div data-mobile-readable className="flex-1 overflow-y-auto py-2">
         {activeVault && (
           <button
             data-more-page="vault-settings"

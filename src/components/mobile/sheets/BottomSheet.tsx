@@ -280,7 +280,7 @@ export default function BottomSheet({ onClose, children, title, footer }: {
       />
       <div
         ref={panelRef}
-        className="relative rounded-t-2xl max-h-[80%] flex flex-col"
+        className="relative w-full max-w-[640px] mx-auto rounded-t-2xl max-h-[80%] flex flex-col"
         data-mobile-sheet-panel
         style={{
           background: "var(--t-bg-elevated)",

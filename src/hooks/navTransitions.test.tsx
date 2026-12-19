@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { useFadeThrough, useSharedAxis, useSlideAway } from "./pageTransition";
+import { useFadeThrough, useSharedAxis, useSlideAway, type SlideEdge } from "./pageTransition";
 import { stubAnimate, unstubAnimate } from "@/test/stubAnimate";
 
 afterEach(unstubAnimate);
@@ -42,14 +42,16 @@ describe("useFadeThrough", () => {
 });
 
 describe("useSlideAway", () => {
+  const slidingBar = (edge?: SlideEdge) => ({ v }: { v: boolean }) => {
+    const s = useSlideAway<HTMLDivElement>(v, edge);
+    // The consumer renders the bar while not hidden; attach a node so the hook can animate it.
+    if (s.phase !== "hidden" && !s.ref.current) (s.ref as { current: HTMLDivElement }).current = document.createElement("div");
+    return s;
+  };
+
   it("slides out then hides, slides back then settles", async () => {
     const { animate, finishAll } = stubAnimate();
-    const { result, rerender } = renderHook(({ v }) => {
-      const s = useSlideAway<HTMLDivElement>(v);
-      // The consumer renders the bar while not hidden; attach a node so the hook can animate it.
-      if (s.phase !== "hidden" && !s.ref.current) (s.ref as { current: HTMLDivElement }).current = document.createElement("div");
-      return s;
-    }, { initialProps: { v: true } });
+    const { result, rerender } = renderHook(slidingBar(), { initialProps: { v: true } });
     expect(result.current.phase).toBe("shown");
     rerender({ v: false });
     expect(result.current.phase).toBe("hiding");
@@ -60,6 +62,13 @@ describe("useSlideAway", () => {
     expect(result.current.phase).toBe("showing");
     await act(async () => finishAll());
     expect(result.current.phase).toBe("shown");
+  });
+
+  it("slides a side rail off the left edge", () => {
+    const { animate } = stubAnimate();
+    const { rerender } = renderHook(slidingBar("left"), { initialProps: { v: true } });
+    rerender({ v: false });
+    expect(animate.mock.calls[0][0]).toEqual([{ translate: "0px 0px" }, { translate: "-100% 0px" }]);
   });
 
   it("toggles at once without WAAPI", () => {

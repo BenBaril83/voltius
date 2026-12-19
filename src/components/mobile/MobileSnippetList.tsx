@@ -103,7 +103,7 @@ function SnippetList({
       <MobileFilterBar value={search} onChange={setSearch} attr="mobile-snippet-search"
         placeholder={t("mobile.snippets.searchPlaceholder")} clearLabel={t("mobile.hostsScreen.clearSearchAriaLabel")} />
       {foldersEnabled && <MobileFolderBreadcrumb path={nav.folderPath} onNavigate={(i) => (i < 0 ? nav.navigateToRoot() : nav.navigateTo(i))} />}
-      <div ref={axisRef} data-mobile-folder-level className="flex-1 overflow-y-auto">
+      <div ref={axisRef} data-mobile-folder-level data-mobile-readable className="flex-1 overflow-y-auto">
         {foldersEnabled && !search && subFolders.map((f) => (
           <MobileFolderRow
             key={f.id}

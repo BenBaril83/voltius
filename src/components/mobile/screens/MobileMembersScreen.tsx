@@ -27,8 +27,12 @@ import PendingInviteActionsSheet from "../sheets/PendingInviteActionsSheet";
 import { InviteRow, MemberRow, NavRow, SelfRow } from "./members/MembersRows";
 
 const byId = (id: string) => id;
-const SCROLL_BODY = "flex-1 overflow-y-auto overflow-x-hidden scrollbar-none";
-const SCROLL_STYLE: CSSProperties = { overscrollBehavior: "contain", paddingBottom: "var(--vt-safe-bottom)" };
+/** Both scroll bodies of the screen (the list, and the empty / blocked state). */
+const SCROLL_BODY = {
+  className: "flex-1 overflow-y-auto overflow-x-hidden scrollbar-none",
+  style: { overscrollBehavior: "contain", paddingBottom: "var(--vt-safe-bottom)" } satisfies CSSProperties,
+  "data-mobile-readable": true,
+};
 
 export default function MobileMembersScreen({ vaultId }: { vaultId: string | null }) {
   const { t } = useTranslation();
@@ -69,7 +73,7 @@ export default function MobileMembersScreen({ vaultId }: { vaultId: string | nul
   if (localVault && !teamId) {
     return shell(
       <PrivateVaultMembers header={header} handle={myHandle} myUserId={myUserId} layoutMode="list">
-        <div className={SCROLL_BODY} style={SCROLL_STYLE}>
+        <div {...SCROLL_BODY}>
           <section data-members-section="you">
             <MobileSectionHeading label={t("members.you")} />
             <SelfRow userId={myUserId} handle={myHandle} />
@@ -126,7 +130,7 @@ export default function MobileMembersScreen({ vaultId }: { vaultId: string | nul
         <MobileSelectionBar attr="members-selection-bar" count={selIds.length} allSelected={allKeysSelected(selIds, selectableIds, byId)}
           onClose={clear} onToggleAll={() => setSelIds((s) => toggleAllKeys(s, selectableIds, byId))} actions={actions} />
       ) : header}
-      <div className={SCROLL_BODY} style={SCROLL_STYLE} onScroll={onScroll}>
+      <div {...SCROLL_BODY} onScroll={onScroll}>
         <MobileFilterBar attr="members-filter" value={search} onChange={setSearch}
           placeholder={t("members.toolbar.filterPlaceholder")} className="sticky top-0 z-[1] bg-(--t-bg-base)" />
         <NavRow id="roles" icon={VAULT_ACTION_ICONS.roles} label={t("mobile.vaultSettings.rows.roles")} onTap={() => openPage("roles")} />

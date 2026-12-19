@@ -85,7 +85,7 @@ export default function MobilePortForwardingScreen() {
       <MobileFolderBreadcrumb path={nav.folderPath} onNavigate={(i) => (i < 0 ? nav.navigateToRoot() : nav.navigateTo(i))} />
       <div className="px-4 py-1 text-xs text-(--t-text-dim)">{t("mobile.portForwardingScreen.summary", { total: allRules.length, active: allRules.filter((r) => statusFor(r).status === "active").length })}</div>
 
-      <div ref={axisRef} data-mobile-folder-level className="flex-1 overflow-y-auto pb-4">
+      <div ref={axisRef} data-mobile-folder-level data-mobile-readable className="flex-1 overflow-y-auto pb-4">
         <TeamVaultNotes secrets={false} className="mx-4 mt-3" />
         {!search && nav.folderPath.length === 0 && !previewing && <MobileActiveTunnels />}
         {!search && subfolders.map((f) => (
