@@ -86,13 +86,11 @@ jobs:
       - name: Use the Voltius app icons
         run: bash scripts/ios/use-app-icons.sh
 
-      # iPhone only: the mobile shell is not laid out for iPad (it still runs
-      # there in iPhone compatibility mode), and the store then needs no iPad
-      # screenshots.
-      - name: Target iPhone only
-        run: |
-          perl -pi -e 's/TARGETED_DEVICE_FAMILY = "?1,2"?;/TARGETED_DEVICE_FAMILY = 1;/' src-tauri/gen/apple/voltius.xcodeproj/project.pbxproj
-          grep -n "TARGETED_DEVICE_FAMILY" src-tauri/gen/apple/voltius.xcodeproj/project.pbxproj
+      # iPhone and iPad: on iPad the mobile shell uses its wide layout (rail,
+      # readable column). The store then needs 13-inch iPad screenshots too
+      # (ios-e2e with store and device ipad).
+      - name: Target iPhone and iPad
+        run: bash scripts/ios/target-iphone-and-ipad.sh
 
       # The Tauri CLI installs the profile in ~/Library/MobileDevice, but Xcode 16+
       # reads ~/Library/Developer/Xcode/UserData. Install it in both places.
@@ -180,8 +178,8 @@ jobs:
           ls -la "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" || true
           security find-identity -v -p codesigning || true
 
-  # Runs the app in the iOS simulator and keeps screenshots and logs, since
-  # nobody on the team has an iPhone.
+  # Runs the app in the iOS simulator, on an iPhone and on an iPad, and keeps
+  # screenshots and logs, since nobody on the team has either.
   simulator:
     if: ${{ !inputs.tag }}
     runs-on: macos-latest
@@ -225,13 +223,11 @@ jobs:
       - name: Use the Voltius app icons
         run: bash scripts/ios/use-app-icons.sh
 
-      # iPhone only: the mobile shell is not laid out for iPad (it still runs
-      # there in iPhone compatibility mode), and the store then needs no iPad
-      # screenshots.
-      - name: Target iPhone only
-        run: |
-          perl -pi -e 's/TARGETED_DEVICE_FAMILY = "?1,2"?;/TARGETED_DEVICE_FAMILY = 1;/' src-tauri/gen/apple/voltius.xcodeproj/project.pbxproj
-          grep -n "TARGETED_DEVICE_FAMILY" src-tauri/gen/apple/voltius.xcodeproj/project.pbxproj
+      # iPhone and iPad: on iPad the mobile shell uses its wide layout (rail,
+      # readable column). The store then needs 13-inch iPad screenshots too
+      # (ios-e2e with store and device ipad).
+      - name: Target iPhone and iPad
+        run: bash scripts/ios/target-iphone-and-ipad.sh
 
       - name: Build for the simulator
         env:
@@ -239,23 +235,29 @@ jobs:
           VITE_DISTRIBUTION: appstore
         run: pnpm tauri ios build --target aarch64-sim --ci
 
+      # On an iPhone and on an iPad, one after the other: launch screenshots and logs of each.
       - name: Run in the simulator
         run: |
           app=$(find src-tauri/gen/apple/build -name "*.app" -maxdepth 3 | head -1)
           echo "app: $app"
-          device=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)[\"devices\"]; print(next(x[\"udid\"] for r in sorted(d, reverse=True) if \"iOS\" in r for x in d[r] if x[\"name\"].startswith(\"iPhone\") and \"Pro\" in x[\"name\"] and \"Max\" not in x[\"name\"]))")
-          echo "device: $device"
-          xcrun simctl boot "$device"
-          xcrun simctl bootstatus "$device"
-          xcrun simctl install "$device" "$app"
-          mkdir -p sim
-          xcrun simctl launch --console-pty "$device" app.voltius > sim/console.log 2>&1 &
-          for t in 5 15 30 60; do
-            sleep $((t - ${prev:-0})); prev=$t
-            xcrun simctl io "$device" screenshot "sim/launch-${t}s.png"
+          for family in iphone ipad; do
+            device=$(xcrun simctl list devices available -j | python3 scripts/ios/pick-simulator.py "$family")
+            echo "$family: $device"
+            out="sim/$family"
+            mkdir -p "$out"
+            xcrun simctl boot "$device"
+            xcrun simctl bootstatus "$device"
+            xcrun simctl install "$device" "$app"
+            xcrun simctl launch --console-pty "$device" app.voltius > "$out/console.log" 2>&1 &
+            prev=0
+            for t in 5 15 30 60; do
+              sleep $((t - prev)); prev=$t
+              xcrun simctl io "$device" screenshot "$out/launch-${t}s.png"
+            done
+            xcrun simctl spawn "$device" log show --last 3m --style compact --predicate "process == \"Voltius\"" > "$out/system.log" || true
+            tail -50 "$out/console.log" || true
+            xcrun simctl shutdown "$device" || true
           done
-          xcrun simctl spawn "$device" log show --last 3m --style compact --predicate "process == \"Voltius\"" > sim/system.log || true
-          tail -50 sim/console.log || true
 
       - name: Upload screenshots and logs
         if: always()

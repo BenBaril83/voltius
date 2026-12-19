@@ -74,6 +74,7 @@ pub fn hide_keyboard_accessory_bar() {
 #[cfg(target_os = "ios")]
 mod imp {
     use block2::Block;
+    use objc2::encode::{Encode, Encoding};
     use objc2::msg_send;
     use objc2::rc::{Allocated, Retained};
     use objc2::runtime::{AnyClass, AnyObject};
@@ -102,6 +103,39 @@ mod imp {
             "reject" => Feedback::Notification(NOTIFY_ERROR),
             _ => return None,
         })
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct CGPoint {
+        x: f64,
+        y: f64,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct CGSize {
+        width: f64,
+        height: f64,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct CGRect {
+        origin: CGPoint,
+        size: CGSize,
+    }
+
+    // CGFloat is f64 on every 64-bit iOS device and simulator.
+    unsafe impl Encode for CGPoint {
+        const ENCODING: Encoding = Encoding::Struct("CGPoint", &[f64::ENCODING, f64::ENCODING]);
+    }
+    unsafe impl Encode for CGSize {
+        const ENCODING: Encoding = Encoding::Struct("CGSize", &[f64::ENCODING, f64::ENCODING]);
+    }
+    unsafe impl Encode for CGRect {
+        const ENCODING: Encoding =
+            Encoding::Struct("CGRect", &[CGPoint::ENCODING, CGSize::ENCODING]);
     }
 
     fn class(name: &std::ffi::CStr) -> Option<&'static AnyClass> {
@@ -201,11 +235,28 @@ mod imp {
                 initWithActivityItems: &*items,
                 applicationActivities: std::ptr::null::<NSArray<AnyObject>>()
             ];
-            // iPad shows the sheet as a popover, which needs an anchor.
+            // iPad shows the sheet as a popover, which needs an anchor: the middle of the
+            // screen, without an arrow, since the button that asked is in the WebView.
             let popover: *mut AnyObject = msg_send![&*sheet, popoverPresentationController];
             if !popover.is_null() {
                 let view: *mut AnyObject = msg_send![top, view];
                 let _: () = msg_send![popover, setSourceView: view];
+                if !view.is_null() {
+                    let bounds: CGRect = msg_send![view, bounds];
+                    let center = CGRect {
+                        origin: CGPoint {
+                            x: bounds.origin.x + bounds.size.width / 2.0,
+                            y: bounds.origin.y + bounds.size.height / 2.0,
+                        },
+                        size: CGSize {
+                            width: 0.0,
+                            height: 0.0,
+                        },
+                    };
+                    let _: () = msg_send![popover, setSourceRect: center];
+                    // UIPopoverArrowDirection: none.
+                    let _: () = msg_send![popover, setPermittedArrowDirections: 0usize];
+                }
             }
             let _: () = msg_send![
                 top,

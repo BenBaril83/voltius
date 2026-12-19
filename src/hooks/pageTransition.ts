@@ -297,14 +297,19 @@ export function useSharedAxis<T>(
 
 export type SlidePhase = "shown" | "hiding" | "hidden" | "showing";
 
+/** The screen edge a sliding bar leaves through: the bottom bar's, or the side rail's. */
+export type SlideEdge = "bottom" | "left";
+
+const SLIDE_OFF: Record<SlideEdge, string> = { bottom: "0px 100%", left: "-100% 0px" };
+
 /**
- * A bar that slides off the bottom edge when `visible` turns false and back when it
- * turns true (the mobile tab bar under a pushed page / the immersive terminal). While
+ * A bar that slides off its `edge` when `visible` turns false and back when it
+ * turns true (the mobile tab bar or rail under a pushed page / the immersive terminal). While
  * it slides (`phase` "hiding" / "showing") take it out of the layout, so the content
  * next to it resizes once instead of on every frame. Render nothing while "hidden";
  * put `ref` on the bar. Instant under reduced motion and without WAAPI.
  */
-export function useSlideAway<E extends HTMLElement>(visible: boolean) {
+export function useSlideAway<E extends HTMLElement>(visible: boolean, edge: SlideEdge = "bottom") {
   const ref = useRef<E>(null);
   const [phase, setPhase] = useState<SlidePhase>(visible ? "shown" : "hidden");
   let next = phase;
@@ -316,7 +321,7 @@ export function useSlideAway<E extends HTMLElement>(visible: boolean) {
     if (next !== "hiding" && next !== "showing") return;
     const el = ref.current;
     if (!el) return;
-    const off = { translate: "0px 100%" };
+    const off = { translate: SLIDE_OFF[edge] };
     const on = { translate: "0px 0px" };
     const m = next === "hiding" ? NAV_MOTION.barHide : NAV_MOTION.barShow;
     const a = animate(el, next === "hiding" ? [on, off] : [off, on], m.duration, m.easing, { fill: "forwards" });

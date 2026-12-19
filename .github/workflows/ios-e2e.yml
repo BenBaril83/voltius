@@ -23,8 +23,14 @@ on:
         description: "Ref to build"
         required: true
         type: string
+      device:
+        description: "Simulator: iphone (iPhone Pro) or ipad (13-inch iPad Pro)"
+        required: false
+        default: iphone
+        type: choice
+        options: [iphone, ipad]
       store:
-        description: "App Store screenshots (iPhone 6.9-inch, demo data) instead of the test report"
+        description: "App Store screenshots (demo data, on the device above) instead of the test report"
         required: false
         default: false
         type: boolean
@@ -89,8 +95,8 @@ jobs:
       - name: Use the Voltius app icons
         run: bash scripts/ios/use-app-icons.sh
 
-      - name: Target iPhone only
-        run: perl -pi -e 's/TARGETED_DEVICE_FAMILY = "?1,2"?;/TARGETED_DEVICE_FAMILY = 1;/' src-tauri/gen/apple/voltius.xcodeproj/project.pbxproj
+      - name: Target iPhone and iPad
+        run: bash scripts/ios/target-iphone-and-ipad.sh
 
       - name: Build for the simulator (inspectable WebView)
         env:
@@ -169,9 +175,9 @@ jobs:
       - name: Boot a simulator
         run: |
           # App Store Connect takes its iPhone screenshots at 1206x2622 (the
-          # medium Dynamic Island iPhone, i.e. the Pro): use the Pro either way.
-          want_max=False
-          device=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; m=$want_max; print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and ('Max' in x['name']) == m))")
+          # medium Dynamic Island iPhone, i.e. the Pro) and its iPad ones at
+          # 2064x2752 (the 13-inch iPad Pro).
+          device=$(xcrun simctl list devices available -j | python3 scripts/ios/pick-simulator.py "${{ inputs.device || 'iphone' }}")
           echo "UDID=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"

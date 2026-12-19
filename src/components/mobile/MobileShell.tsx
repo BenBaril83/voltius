@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { PreviewContentScope } from "@/hooks/previewScope";
-import BottomTabBar from "./BottomTabBar";
+import MobileNavigation, { NAV_RAIL_WIDTH } from "./MobileNavigation";
 import VaultSwitcherSheet from "./sheets/VaultSwitcherSheet";
 import SyncSheet from "./sheets/SyncSheet";
 import MobileViewAsSheets from "./viewAs/MobileViewAsSheets";
@@ -55,7 +55,7 @@ import { usePluginStore } from "@/stores/pluginStore";
 import { resolvePanelScreen } from "./mobilePanelDispatch";
 import { useAndroidBack } from "@/hooks/useAndroidBack";
 import { useBackPeekStore } from "@/hooks/predictiveBack";
-import { pickLayers, stackLayers, stackRootVisible, useFadeThrough, useLayerTransition } from "@/hooks/pageTransition";
+import { pickLayers, stackLayers, stackRootVisible, useFadeThrough, useLayerTransition, useSlideAway } from "@/hooks/pageTransition";
 import { useVisualViewport } from "@/hooks/useVisualViewport";
 import { useHostPingPolling } from "@/hooks/useHostPingPolling";
 import { usePfToastBridge } from "@/hooks/usePfToastBridge";
@@ -66,6 +66,7 @@ import { installRipples } from "@/lib/ripple";
 import { useLauncherShortcuts } from "./useLauncherShortcuts";
 import { useSingleVaultSelection } from "./useSingleVaultSelection";
 import { useHardwareKeyboard, useIsAndroid } from "@/utils/platform";
+import { useWideLayout } from "./useWideLayout";
 
 export default function MobileShell() {
   const { t } = useTranslation();
@@ -127,6 +128,12 @@ export default function MobileShell() {
   // bar as well would leave the member no way off the vault at all.
   const immersive = tab === "terminal" && hasSessions && !top && !blockedTeamVault;
   const tabBarVisible = !immersive && !top;
+  // iPad, tablets and landscape phones: the tabs move to a rail on the left (M3 medium
+  // window class). The rail floats, so the shell pads its content by the rail while it
+  // is shown, and by the bottom safe area the bar would otherwise have taken.
+  const wide = useWideLayout();
+  const navSlide = useSlideAway<HTMLElement>(tabBarVisible, wide ? "left" : "bottom");
+  const railInset = wide && navSlide.phase === "shown";
   const terminalVisible = tab === "terminal" && tabScreen;
   // SFTP tab is always-mounted (below) so its connections/cwd survive tab switches; this only gates visibility.
   const sftpVisible = !terminalVisible && tab === "sftp" && tabScreen;
@@ -165,7 +172,7 @@ export default function MobileShell() {
         {screen.kind === "more-page" && screen.page === "sessions" && (
           <div className="absolute inset-0 z-30 flex flex-col bg-(--t-bg-base)">
             <MobilePanelHeader title={t("mobile.viewAs.areas.sessions")} />
-            <div data-vt-hit-scope className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-3 break-words"><TeamSessions /></div>
+            <div data-vt-hit-scope data-mobile-readable className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-3 break-words"><TeamSessions /></div>
           </div>
         )}
         {screen.kind === "more-page" && screen.page === "members" && <MobileMembersScreen vaultId={selectedVaultIds[0] ?? null} />}
@@ -185,8 +192,11 @@ export default function MobileShell() {
     <div
       className="relative h-full w-full flex flex-col overflow-hidden bg-(--t-bg-base)"
       data-mobile-shell
+      data-mobile-wide={wide || undefined}
       style={{
-        paddingTop: "var(--vt-safe-top)", paddingLeft: "var(--vt-safe-left)", paddingRight: "var(--vt-safe-right)",
+        paddingTop: "var(--vt-safe-top)", paddingRight: "var(--vt-safe-right)",
+        paddingLeft: railInset ? `calc(var(--vt-safe-left) + ${NAV_RAIL_WIDTH}px)` : "var(--vt-safe-left)",
+        paddingBottom: railInset ? "var(--vt-safe-bottom)" : undefined,
         height: shellHeight,
       }}
     >
@@ -251,11 +261,12 @@ export default function MobileShell() {
           )}
         </PreviewContentScope>
       </div>
-      {draftDocked && <MobileViewAsDraftBar safeBottom={!tabBarVisible && !keyboardVisible} />}
+      {/* Clear of the home indicator unless the bar below it, or the rail's inset, already is. */}
+      {draftDocked && <MobileViewAsDraftBar safeBottom={(wide ? !railInset : !tabBarVisible) && !keyboardVisible} />}
       {/* Hide the tab bar while a full-screen page is pushed — it would otherwise sit
           visible-but-covered under the overlay, and tapping a tab silently clears the stack.
           It slides away / back rather than vanishing (useSlideAway). */}
-      <BottomTabBar visible={tabBarVisible} />
+      <MobileNavigation slide={navSlide} rail={wide} />
       {sheet?.kind === "vault-switcher" && <VaultSwitcherSheet />}
       {sheet?.kind === "sync" && <SyncSheet />}
       <MobileViewAsSheets />

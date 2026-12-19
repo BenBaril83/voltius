@@ -79,7 +79,7 @@ export default function MobileAccountPage() {
   return (
     <div className="absolute inset-0 z-30 flex flex-col bg-(--t-bg-base)">
       <MobilePanelHeader title={t("mobile.account.title")} />
-      <div className="flex-1 overflow-y-auto">
+      <div data-mobile-readable className="flex-1 overflow-y-auto">
         <Row icon="lucide:mail" label={t("mobile.account.email")} value={email ?? (signedIn ? "—" : t("mobile.account.notSignedIn"))} />
         <Row icon="lucide:badge-check" label={t("mobile.account.plan")} value={plan.via ? plan.label : plan.line} sub={plan.viaLine} valueColor={plan.premium ? "#f59e0b" : undefined} />
         <Row

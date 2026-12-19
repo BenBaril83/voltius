@@ -857,6 +857,16 @@ fieldset:disabled :is(input, textarea, button) { cursor: default; }
   .focus-ring-scope :focus-visible { outline: 2px solid var(--t-accent); outline-offset: 2px; }
 }
 
+/* ── Mobile shell on a wide window (iPad, tablets, landscape phones) ───────────────
+   MobileShell sets `data-mobile-wide` (useWideLayout). Lists and forms marked
+   `data-mobile-readable` keep a readable column, centred, instead of stretching rows and
+   fields across the screen; their background and scrollbar still span the full width.
+   The 16px floor matches the px-4 most of them already have. Unlayered so it wins over
+   Tailwind's padding utilities. */
+[data-mobile-shell][data-mobile-wide] [data-mobile-readable] {
+  padding-inline: max(16px, calc((100% - 720px) / 2));
+}
+
 /* ── Android shell: stop looking like a web page (A7) ─────────────────────────────
    `html[data-android]` is set by the native shell (NativeFeel.kt) before first paint,
    with `--vt-font-scale` = the system font scale, capped 0.85–1.3 (WebView textZoom is

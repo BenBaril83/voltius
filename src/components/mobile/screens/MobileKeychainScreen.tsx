@@ -104,7 +104,7 @@ export default function MobileKeychainScreen() {
       <MobileFilterBar value={search} onChange={setSearch} placeholder={t("mobile.keychainScreen.filterPlaceholder")} />
       <MobileFolderBreadcrumb path={nav.folderPath} onNavigate={(i) => (i < 0 ? nav.navigateToRoot() : nav.navigateTo(i))} />
 
-      <div ref={axisRef} data-mobile-folder-level className="flex-1 overflow-y-auto pb-4">
+      <div ref={axisRef} data-mobile-folder-level data-mobile-readable className="flex-1 overflow-y-auto pb-4">
         <TeamVaultNotes className="mx-4 mt-3" />
         {!search && subFolders.length > 0 && (
           <div className="px-2 pt-1">

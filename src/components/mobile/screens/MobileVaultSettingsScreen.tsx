@@ -71,6 +71,7 @@ export default function MobileVaultSettingsScreen({ vaultId, page }: { vaultId: 
           </span>
         </header>
         <div
+          data-mobile-readable
           className="flex-1 overflow-y-auto scrollbar-none"
           style={{ paddingBottom: "var(--vt-safe-bottom)" }}
           onScroll={scroll.onScroll}
