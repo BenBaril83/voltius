@@ -12,7 +12,7 @@ import { MAX_TERMINAL_FONT_SIZE, MIN_TERMINAL_FONT_SIZE, useUIStore } from "@/st
 import { useThemeStore } from "@/stores/themeStore";
 import { haptic } from "@/lib/haptics";
 import { animate, motionMs, prefersReducedMotion, SESSION_MOTION } from "@/lib/motion";
-import { mobileSessions } from "./useMobileSessions";
+import { mobileSessionIds } from "./useMobileSessions";
 import { useSessionStore } from "@/stores/sessionStore";
 import { VelocityTracker } from "./sheets/sheetDrag";
 import MobileLivePill, { TERMINAL_CHIP_STYLE } from "./MobileLivePill";
@@ -25,9 +25,6 @@ const DOUBLE_TAP = { ms: 300, px: 24 };
 const NO_MODS = { ctrl: false, alt: false };
 
 type Phase = "idle" | "pending" | "scrolling" | "swiping" | "native" | "pinching";
-
-/** Terminal sessions in chip order. */
-const sessionIds = () => mobileSessions(useSessionStore.getState().sessions).map((s) => s.id);
 
 /** Mobile terminal gestures: drag scrolls, a sideways swipe switches session, long-press selects
  *  natively (Paste on blank), double-tap sends Tab, pinch sets the font size (#159), a two-finger
@@ -90,7 +87,7 @@ export default function MobileTerminalGestures({ sessionId, active }: { sessionI
     const follow = (dx: number) => { container.style.transform = dx ? `translateX(${dx * SWIPE_FOLLOW}px)` : ""; };
     const endSwipe = (dx: number, t: number) => {
       const step = sessionSwipeStep(dx, swipeVelocity.current.velocity(t), container.clientWidth || window.innerWidth);
-      const target = adjacentSessionId(sessionIds(), sessionId, step);
+      const target = adjacentSessionId(mobileSessionIds(), sessionId, step);
       if (target) {
         haptic("tick");
         useSessionStore.getState().setActive(target);
@@ -234,7 +231,7 @@ export default function MobileTerminalGestures({ sessionId, active }: { sessionI
         sel.disarm();
         // Sideways = session swipe, unless it started in the system back-gesture strips or
         // there is nowhere to go; anything else (diagonals too) scrolls the scrollback.
-        if (axis === "x" && sessionIds().length > 1 && !inEdgeZone(s.x, window.innerWidth)) {
+        if (axis === "x" && mobileSessionIds().length > 1 && !inEdgeZone(s.x, window.innerWidth)) {
           phase.current = "swiping";
           swipeVelocity.current.reset();
         } else {

@@ -162,6 +162,18 @@ object TerminalKeyboard {
     return true
   }
 
+  /** A Meta chord, which is never terminal input, as a keydown on the page: while this view owns
+   *  input the page sees no keys, and its session chords are Meta ones (sessionShortcutsCore.ts). */
+  fun feedShortcut(event: KeyEvent): Boolean {
+    if (event.action != KeyEvent.ACTION_DOWN || !event.isMetaPressed) return false
+    val ch = event.getUnicodeChar(event.metaState and KeyEvent.META_META_MASK.inv())
+    if (ch == 0 || (ch and KeyCharacterMap.COMBINING_ACCENT) != 0) return false
+    val init = JSONObject().put("key", String(Character.toChars(ch))).put("metaKey", true)
+      .put("shiftKey", event.isShiftPressed).put("repeat", event.repeatCount > 0)
+    eval("window.dispatchEvent", "new KeyboardEvent('keydown',$init)")
+    return true
+  }
+
   private fun mods(ctrl: Boolean, alt: Boolean, shift: Boolean) =
     JSONObject().put("ctrl", ctrl).put("alt", alt).put("shift", shift).toString()
 
@@ -199,7 +211,7 @@ class TerminalInputView(context: Context) : View(context) {
   // Hardware keys reach the focused view, not the InputConnection. Consuming Esc also stops
   // Android's fallback that turns an unhandled Esc into Back.
   override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-    if (TerminalKeyboard.feedKeyEvent(event)) { heldKeys.add(keyCode); return true }
+    if (TerminalKeyboard.feedKeyEvent(event) || TerminalKeyboard.feedShortcut(event)) { heldKeys.add(keyCode); return true }
     return super.onKeyDown(keyCode, event)
   }
 
