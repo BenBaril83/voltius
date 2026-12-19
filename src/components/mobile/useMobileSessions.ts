@@ -9,6 +9,11 @@ export function mobileSessions(sessions: TerminalSession[]): TerminalSession[] {
   return sessionsPinnedFirst(sessions.filter(isTerminalSession));
 }
 
+/** Terminal session ids in chip order, read from the store now (for event handlers). */
+export function mobileSessionIds(): string[] {
+  return mobileSessions(useSessionStore.getState().sessions).map((s) => s.id);
+}
+
 export function useMobileSessionCount(): number {
   return useSessionStore((s) => s.sessions.filter(isTerminalSession).length);
 }

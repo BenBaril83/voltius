@@ -92,7 +92,8 @@ export function platformName(platform: string): string {
 
 const HW_KEYBOARD_ATTR = "data-hw-keyboard";
 
-/** True while Android reports a hardware keyboard (TerminalKeyboard.kt sets `data-hw-keyboard` on <html>). */
+/** True while the native shell reports a hardware keyboard: `data-hw-keyboard` on <html>, set by
+ *  TerminalKeyboard.kt on Android and ios_native.rs on iOS. */
 export function useHardwareKeyboard(): boolean {
   const root = typeof document === "undefined" ? null : document.documentElement;
   const [attached, setAttached] = useState(() => !!root?.hasAttribute(HW_KEYBOARD_ATTR));

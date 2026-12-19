@@ -1,9 +1,13 @@
-//! Native iOS bits the WebView cannot do itself: haptic feedback and the system
-//! share sheet for files. Both call UIKit through the Objective-C runtime (UIKit is
-//! always linked in the iOS app), on the main thread. Elsewhere the commands are
+//! Native iOS bits the WebView cannot do itself: haptic feedback, the system share
+//! sheet for files and hardware keyboard detection. They call UIKit and GameController
+//! through the Objective-C runtime, on the main thread. Elsewhere the commands are
 //! no-ops that report `false`, so the frontend can call them unconditionally.
 
+#[cfg(target_os = "ios")]
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::AppHandle;
+#[cfg(target_os = "ios")]
+use tauri::Manager;
 
 /// Play one of the `HapticKind`s of src/lib/haptics.ts. False when unsupported.
 #[tauri::command]
@@ -72,13 +76,52 @@ pub fn hide_keyboard_accessory_bar() {
 }
 
 #[cfg(target_os = "ios")]
+static HARDWARE_KEYBOARD: AtomicBool = AtomicBool::new(false);
+
+/// `data-hw-keyboard` on <html> while a hardware keyboard is attached, the flag
+/// TerminalKeyboard.kt sets on Android: the page swaps the extra-keys row for the
+/// drawer button. Call once, on the main thread.
+#[cfg(target_os = "ios")]
+pub fn watch_hardware_keyboard(app: AppHandle) {
+    HARDWARE_KEYBOARD.store(imp::keyboard_attached(), Ordering::Relaxed);
+    imp::observe_keyboard(move |attached| {
+        HARDWARE_KEYBOARD.store(attached, Ordering::Relaxed);
+        reflect_hardware_keyboard(&app);
+    });
+}
+
+/// Puts the current state on the page. A reload starts from a bare <html>, so
+/// every finished page load calls this too.
+#[cfg(target_os = "ios")]
+pub fn reflect_hardware_keyboard(app: &AppHandle) {
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let attached = HARDWARE_KEYBOARD.load(Ordering::Relaxed);
+    let js = format!("document.documentElement.toggleAttribute('data-hw-keyboard',{attached})");
+    if let Err(e) = window.eval(&js) {
+        log::warn!("hardware keyboard state not delivered: {e}");
+    }
+}
+
+#[cfg(target_os = "ios")]
 mod imp {
-    use block2::Block;
+    use block2::{Block, RcBlock};
     use objc2::encode::{Encode, Encoding};
     use objc2::msg_send;
     use objc2::rc::{Allocated, Retained};
     use objc2::runtime::{AnyClass, AnyObject};
-    use objc2_foundation::{NSArray, NSString};
+    use objc2_foundation::{
+        NSArray, NSNotification, NSNotificationCenter, NSOperationQueue, NSString,
+    };
+    use std::ptr::NonNull;
+
+    // Xcode links libapp.a without these flags: tauri.ios.conf.json lists the framework too.
+    #[link(name = "GameController", kind = "framework")]
+    extern "C" {
+        static GCKeyboardDidConnectNotification: &'static NSString;
+        static GCKeyboardDidDisconnectNotification: &'static NSString;
+    }
 
     // UIImpactFeedbackStyle / UINotificationFeedbackType raw values.
     const IMPACT_LIGHT: isize = 0;
@@ -264,6 +307,41 @@ mod imp {
                 animated: true,
                 completion: None::<&Block<dyn Fn()>>
             ];
+        }
+    }
+
+    pub fn keyboard_attached() -> bool {
+        let Some(cls) = class(c"GCKeyboard") else {
+            return false;
+        };
+        let keyboard: *mut AnyObject = unsafe { msg_send![cls, coalescedKeyboard] };
+        !keyboard.is_null()
+    }
+
+    /// `changed` runs on the main queue when the first keyboard connects and when the
+    /// last one goes: GameController posts these for the coalesced keyboard.
+    pub fn observe_keyboard(changed: impl Fn(bool) + Clone + 'static) {
+        let center = NSNotificationCenter::defaultCenter();
+        let queue = NSOperationQueue::mainQueue();
+        let names = unsafe {
+            [
+                (GCKeyboardDidConnectNotification, true),
+                (GCKeyboardDidDisconnectNotification, false),
+            ]
+        };
+        for (name, attached) in names {
+            let changed = changed.clone();
+            let block = RcBlock::new(move |_: NonNull<NSNotification>| changed(attached));
+            let token = unsafe {
+                center.addObserverForName_object_queue_usingBlock(
+                    Some(name),
+                    None,
+                    Some(&queue),
+                    &block,
+                )
+            };
+            // Observed for the life of the app.
+            std::mem::forget(token);
         }
     }
 }

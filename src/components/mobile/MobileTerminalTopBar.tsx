@@ -19,6 +19,7 @@ import type { TerminalSession } from "@/types";
 import TabActionsSheet from "./sheets/TabActionsSheet";
 import { useLongPress } from "./useLongPress";
 import { useMobileSessions } from "./useMobileSessions";
+import { useSessionShortcuts } from "./useSessionShortcuts";
 
 /** Persistent slim terminal chrome: exit chevron / scrollable session tabs / new / panels menu. */
 export default function MobileTerminalTopBar() {
@@ -30,6 +31,7 @@ export default function MobileTerminalTopBar() {
   const exitTo = useMobileNavStore((s) => s.lastNonTerminalTab);
   const [menuOpen, setMenuOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  useSessionShortcuts(() => setPickerOpen(true));
   const [actionsFor, setActionsFor] = useState<string | null>(null);
   const actionsSession = sessions.find((x) => x.id === actionsFor);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
